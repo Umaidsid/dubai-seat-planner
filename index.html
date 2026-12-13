@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dubai seat planner | Compare passenger capacity</title>
+<meta name="description" content="Count passengers, compare Dubai van and coach layouts, and work out how many seats would be left. Includes a printable capacity table.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e3f3f5;color:#113144;font:17px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:5vh 5% 3em}
+h1,h2,strong{font-family:'Trebuchet MS',system-ui,sans-serif;line-height:1.08}
+h1{font-size:clamp(37px,6vw,62px);letter-spacing:-.05em;margin:0}
+h2{margin:1.35em 0 .4em;font-size:1.45em}
+section{display:grid;grid-template-columns:2fr 3fr;background:#005453;color:white;border-radius:12px 34px 34px 12px;overflow:hidden;margin:1.5em 0}
+form,article{padding:clamp(18px,3.5vw,32px)}
+form{background:#ffc654;color:#113144;display:grid;align-content:center;gap:10px;font-weight:bold}
+input,button{font:inherit;color:inherit;padding:8px;border:0;border-radius:5px}
+input{width:100%;text-align:center;font-size:1.55em;font-weight:bold}
+button{cursor:pointer;background:#113144;color:white}
+:focus-visible{outline:3px solid #0072d6;outline-offset:3px}
+strong{display:block;font-size:1.65em;margin-bottom:8px}
+#seats{display:flex;gap:5px;flex-wrap:wrap;margin:18px 0;max-width:294px}
+i{width:23px;height:21px;border:2px solid #b3d2d3;border-radius:7px 7px 3px 3px}
+.full{background:#ffc654;border-color:#ffc654;border-bottom:5px solid #d89823}
+table{border-collapse:collapse;width:100%;background:white;font-size:.93em;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid #cbdfe1}
+th:first-child,td:first-child{text-align:left}
+thead{background:#113144;color:white}
+.pick{background:#ffdf9b;font-weight:bold}
+footer{font-size:.9em;margin-top:1.25em}
+a{color:#005453;text-underline-offset:3px}
+@media(max-width:620px){section{grid-template-columns:1fr;border-radius:14px}main{padding-top:2rem}body{font-size:16px}th,td{padding:8px 6px}}
+@media print{body,section,form,thead{color:black;background:white}button,#seats{display:none}main{padding:0}tr{break-inside:avoid}}
+</style>
+<main>
+<h1>Dubai seat planner</h1>
+<p>A 12-seater van can carry 11 passengers when the driver takes one seat. Enter your group size to find the smallest listed layout that fits.</p>
+<section aria-label="Group size calculator">
+<form id="group">
+<label for="count">Passengers, excluding driver</label>
+<input id="count" type="number" value="12" min="1" max="500" required inputmode="numeric">
+<button type="button" id="print">Print this plan</button>
+</form>
+<article aria-live="polite" aria-atomic="true">
+<strong id="vehicle"></strong>
+<div id="seats" aria-hidden="true"></div>
+<span id="summary"></span>
+</article>
+</section>
+<noscript>Turn on JavaScript for the calculator. You can still compare seats in the table.</noscript>
+<h2>Compare passenger seats</h2>
+<table>
+<thead><tr><th scope="col">Vehicle</th><th scope="col">Passengers</th><th scope="col" id="remaining">Spare seats</th></tr></thead>
+<tbody>
+<tr><td>7-seater car</td><td>6</td></tr>
+<tr><td>8-seater minivan</td><td>7</td></tr>
+<tr><td>12-seater van</td><td>11</td></tr>
+<tr><td>Sprinter, 13-seat layout</td><td>13</td></tr>
+<tr><td>14-seater van</td><td>14</td></tr>
+<tr><td>Sprinter, 16-seat layout</td><td>16</td></tr>
+<tr><td>Sprinter, 19-seat layout</td><td>19</td></tr>
+<tr><td>30-seater Coaster</td><td>30</td></tr>
+<tr><td>35-seater coach</td><td>34</td></tr>
+<tr><td>37-seater coach</td><td>36</td></tr>
+<tr><td>50-seater coach</td><td>50</td></tr>
+</tbody></table>
+<h2>Before you finalise a vehicle</h2>
+<p>Count everyone who needs a seat, including guides. Check the actual layout with the operator. For airport groups, give the number of large cases and any oversized items separately. Spare seats alone cannot tell you how much luggage will fit.</p>
+<footer>Passenger capacities come from the <a href="https://www.dubairentaltour.com/en/buses">Dubai Rental Tour fleet table</a>, checked 13 December 2026. This calculator runs locally in your browser. It does not check availability or collect passenger details.</footer>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const rows = Array.from(document.querySelectorAll('tbody tr'), row => ({
+  row, capacity: Number(row.cells[1].textContent), result: row.insertCell()
+}));
+function update() {
+  const input = byId('count');
+  const n = input.valueAsNumber;
+  const valid = input.validity.valid;
+  const fit = valid && rows.find(v => v.capacity >= n);
+  for (const v of rows) {
+    v.row.classList.toggle('pick', v === fit);
+    v.result.textContent = !valid ? '' : v.capacity < n ? 'Short by ' + (n - v.capacity) : String(v.capacity - n);
+  }
+  const total = fit ? fit.capacity : 50;
+  const vehicles = Math.ceil(n / total);
+  const spare = vehicles * total - n;
+  byId('vehicle').textContent = !valid ? 'Check the group size' : fit ? fit.row.cells[0].textContent : vehicles + ' × 50-seater coaches';
+  byId('seats').innerHTML = fit ? '<i class="full"></i>'.repeat(n) + '<i></i>'.repeat(spare) : '';
+  byId('summary').textContent = valid ? n + ' travelling, ' + spare + ' spare seat' + (spare === 1 ? '' : 's') + (fit ? '.' : ' across all coaches. The table shows individual vehicles.') : 'Enter a whole number from 1 to 500.';
+}
+byId('group').onsubmit = e => e.preventDefault();
+byId('count').oninput = update;
+byId('print').onclick = () => { if (byId('group').reportValidity()) window.print(); };
+update();
+</script>
+</html>
